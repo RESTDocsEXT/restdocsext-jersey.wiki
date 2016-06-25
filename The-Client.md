@@ -1,4 +1,4 @@
-This page will explain how to use the main component of this project, which is the client API, and how it works under the hood. It will also go into some explaining about the reasoning we chose to go this route, and some of the pros and cons. It is recommended to read this entire page in order and in it's entirety.
+This page will explain how to use the main component of this project, which is the client API, and how it works under the hood. It will also go into some explaining about the reasoning I chose to go this route, and some of the pros and cons and work-arounds.
 
 * [How to Use](#usage)
     * [Dependencies](#dependencies)
@@ -17,7 +17,7 @@ This page will explain how to use the main component of this project, which is t
 <a name="usage"></a>
 ### How to Use
 
-To first get started, you will need to add the dependency. Because the project is dependent on Jersey client and a couple of other Jersey dependencies, it is recommended that you override these transitive dependencies to match the version of Jersey you are using. This will ensure that there are no version conflicts. 
+To first get started, you will need to add the dependency. Because the project is dependent on Jersey client and a couple of other Jersey dependencies, it is recommended that you override these transitive dependencies to match the version of Jersey you are using for your main project. This will ensure that there are no version conflicts. 
 
 <a name="dependencies"></a>
 #### Dependencies
@@ -52,7 +52,7 @@ For Maven users, you can add add the following
 
 The `${your.jersey.version}` should be the version of Jersey you are using for your project. The `${restdocsext.jersey.version}` is the RESTDocsEXT Jersey version. See [the project Homepage][1] for the latest version. It is recommended you only use this project's dependency in a `test` scope, for reasons that will be mentioned later on in [Under the Hood](#underHood).
 
-For Gradle users, this projects artifacts are hosted on Bintray, jcenter, and Maven Central. So you can use any of the three repositories shown below
+For Gradle users, this project's artifacts are hosted on Bintray, jcenter, and Maven Central. So you can use any of the three repositories shown below
 
 ```groovy
 repositories {
@@ -94,7 +94,7 @@ Response response = target.path("/path")
         .get();
 ```
 
-To use the client with RESTDocsEXT Jersey, absolutely nothing changes from this. You use the client in the exact same way. The only difference is that when you actually want to perform a documentation operation, you just register the necessary components with the `WebTarget`
+To use the client with RESTDocsEXT Jersey, nothing changes from this. You use the client in the exact same way. The only difference is that when you actually want to perform a documentation operation, you just register the necessary components with the `WebTarget`
 
 ```java
 Response response = client.target(uri)
@@ -124,12 +124,9 @@ public class ResourceTest extends JerseyTest {
 }
 ```
 
-Here the call the `target` actually returns a `WebTarget` instance that is created in the the background using the came `Client/WebTarget` creation syntax as shown above. Again, using RESTDocsEXT Jersey, nothing changes. You will continue to use this same exact syntax, with no change. Below are complete examples (with some explanation) using both the more commonly used JUnit support for the framework, and also the TestNG support for the framework. 
+Here, the call to `target` actually returns a `WebTarget` instance that is created in the the background using the came `Client/WebTarget` creation syntax as shown above. Again, using RESTDocsEXT Jersey, nothing changes. You will continue to use this same exact syntax, with no change. Below are complete examples (with some explanation) using both the more commonly used JUnit support for the framework, and also the TestNG support for the framework. 
 
-To use Jersey Test Framework with JUnit, you would add the below dependency The core test framework supports both JUnit and TestNG, so for which ever one you decide the use, the test framework dependency will be the same
-
-
-To use Jersey Test Framework with JUnit, you would add the following dependency
+The core test framework supports both JUnit and TestNG, so for which ever one you decide the use, the test framework dependency will be the same
 
 **Maven**
 
@@ -151,7 +148,7 @@ testCompile "org.glassfish.jersey.test-framework.providers
              :$jerseyVersion"
 ```
 
-Please have a look at [the Jersey documentation][3] for other support containers, aside from the in-memory one used here. One thing to note about the in-memory provider, is that is does not support using Servlet APIs like `HttpServletRequest` and `ServletContext`. If you aren't using any of the Servlet APIs in your project, then the in-provider is a good fit, as it is faster than running a real server using the other providers.
+Please have a look at the [Jersey documentation][3] for other supported containers, aside from the in-memory one used here. One thing to note about the in-memory provider, is that it does not support using Servlet APIs like `HttpServletRequest` and `ServletContext`. If you aren't using any of the Servlet APIs in your project, then the in-memory provider is a good fit, as it is faster than running a real server using the other providers.
 
 <a name="junit"></a>
 ##### JUnit Support
@@ -202,18 +199,18 @@ public class JUnitSimpleDocumentation extends JerseyTest {
 }
 ```
 
-1. The is the JUnit rule that required for Spring REST Docs to store context information about the current documentation operation. The value passed to the `JUnitRestDocumentation` constructor is the directory where the generated snippets should be stored. In a Gradle project, you generally want this in the `build` directory, whereas in a Maven project, you will probably want it in the `target` directory.
+1. The is the JUnit rule that is required for Spring REST Docs to store context information about the current documentation operation. The value passed to the `JUnitRestDocumentation` constructor is the directory where the generated snippets should be stored. In a Gradle project, you generally want this in the `build` directory, whereas in a Maven project, you will probably want it in the `target` directory.
 
 2. This is the configuration of the documentation.
 
-3. The component returned from the static document method is the component that handles the actual documentation. There are many thing that can be configure within the context of this method call.
+3. The component returned from the static `document` method is the component that handles the actual documentation. There are many things that can be configure within the context of this method call.
 
-4. Here we are setting a pre-processor telling Spring REST Docs to exclude the `User-Agent` header from all the documentation snippets. Jersey Test Framework seems to add this header, so we want it removed.
+4. Here we are setting a pre-processor, telling Spring REST Docs to exclude the `User-Agent` header from all the documentation snippets. Jersey Test Framework seems to add this header, so we want it removed.
 
 <a name="testng"></a>
 ##### TestNG Support
 
-For TestNG support, you should also remember to add the TestNG dependency. Though the test framework supports TestNG, it doesn't include it as runtime dependency, so we should add it ourselves.
+For TestNG support, you should also remember to add the TestNG dependency. Though the test framework supports TestNG, it doesn't include it as a runtime dependency, so we should add it ourselves.
 
 **Maven**
 
@@ -234,7 +231,7 @@ dependencies {
 }
 ```
 
-For Gradle users you should also add the following to the the `TestNG` to actually run the tests.
+For Gradle users you should also add the following to the build file in order for TestNG to actually run the tests.
 
 ```groovy
 tests {
@@ -243,8 +240,6 @@ tests {
 ```
 
 I forgot to add this while testing this example and spent a pit of time trying to figure out what the heck the problem was. Maybe you can guess I am not a TestNG user :-)
-
-Below is the complete example. I have included all the imports here, as they may not be as obvious as when working with JUnit
 
 ```java
 import java.lang.reflect.Method;
@@ -302,7 +297,9 @@ public class TestNGSimpleDocumentation extends JerseyTestNg.ContainerPerMethodTe
 }
 ```
 
-1. Unlike the JUnit example this example uses the `ManualRestDocumentation`. The reason for this is that JUnit hasa Rule feature which is similar to how AOP works. Rules will transparently handle some tasks before and after test methods (or even test classes, given it is a class level rule). Under the hood, the `JUnitRestDocumentation` actually uses the `ManualRestDocumentation`, and makes the same calls as seen above in the `@BeforeMethod` and `@AfterMethod` method. Since TestNG does not have this Rule like feature<sup>1</sup>, we need to manually invoke these required operations.
+1. Unlike the JUnit example this example uses the `ManualRestDocumentation`. The reason for this is that JUnit has a Rule feature which is similar to how AOP works. Rules will transparently handle some tasks before and after test methods (or even test classes, given it is a class level Rule). Under the hood, the `JUnitRestDocumentation` actually uses the `ManualRestDocumentation`, and makes the same calls as seen above in the `@BeforeMethod` and `@AfterMethod` method. Since TestNG does not have this Rule like feature<sup>1</sup>, we need to manually invoke these required operations.
+
+    The argument to the `ManualRestDocumentation` constructor is the location we want Spring REST Docs to output the snippets to.
 
 2. This method on the `ManualRestDocumentation` should be called _before_ each test.
 
@@ -310,7 +307,7 @@ public class TestNGSimpleDocumentation extends JerseyTestNg.ContainerPerMethodTe
 
 4. This is the configuration of the documentation.
 
-5. The component returned from the static document method is the component that handles the actual documentation. There are many thing that can be configure within the context of this method call.
+5. The component returned from the static `document` method is the component that handles the actual documentation. There are many things that can be configured within the context of this method call.
 
 6. Here we are setting a pre-processor telling Spring REST Docs to exclude the `User-Agent` header from all the documentation snippets. Jersey Test Framework seems to add this header, so we want it removed.
 
@@ -321,7 +318,7 @@ For more information about TestNG with Jersey Test Framework, please see the [Je
 <a name="testOutput"></a>
 #### Test Output
 
-Both the JUnit and TestNG example above should produce the same output. These are the default snippets that are produced without configuring any other snippets. Whatever directory you configured in the `XxxRestDocumentation` in the test class, this is the directory the snippets will appear in. 
+Both the JUnit and TestNG examples above should produce the same output. These are the default snippets that are produced without configuring any other snippets. Whatever directory you configured in the `XxxRestDocumentation` in the test class, this is the directory the snippets will appear in. 
 
 If you were running the JUnit example, the snippets should appear in the `get-simple-junit` sub-directory. If you ran the TestNG example, the snippets should appear in the `get-simple-testng` sub-directory. These directories correspond to the value in the `document("get-simple-xxx")` method.
 
@@ -383,7 +380,7 @@ document(String identifier,
             OperationResponsePreprocessor responsePreprocessor, Snippet... snippets)
 ```
 
-The examples above used the second of the overloads listed. It simply passed the string identifier (this will be the direction output for the snippets), and it used an request preprocessor (which is Spring REST Docs core API) to take a certain header out of the snippets.
+The examples above used the second of these overloads listed. It simply passed the string identifier (this will be the directory output for the snippets), and it used a request pre-processor (which is a Spring REST Docs core API) to take a certain header out of the snippets.
 
 As you can see in all the overloads, there is a varargs parameter for `Snippet` instances. So for example if we wanted to document some path parameters, we could do something like
 
@@ -401,14 +398,14 @@ final Response response = target("test")
 ```
 Here the `pathParameters` is a factory method in the Spring REST Docs core `RequestDocumentation` class, which returns a `Snippet`.
 
-For for information on using the Spring REST Docs core API, please see the [Spring REST Docs Reference Documentation][6]
+For more information on using the Spring REST Docs core APIs, please see the [Spring REST Docs Reference Documentation][6].
 
 ----
 
 <a name="underHood"></a>
 ### Under the Hood
 
-As mentioned previously, you can obtain a `Client` instance, by doing the following.
+As mentioned previously, you can obtain a `Client` instance, by doing the following
 
 ```java
 Client client = ClientBuilder.newClient();
@@ -431,9 +428,9 @@ This same rule of transparency applies when using RESTDocsEXT Jersey. If you hav
 
 So how does it all work?
 
-If you look inside the `restdocsext-jersey` jar, inside the `/META-INF/services` directory, you should see a file named `javax.ws.rs.client.ClientBuilder`. The contents of which is the name an implementation of the `ClientBuilder` class. In this case, it is `io.github.restdocsext.jersey.client.RestdocsClientBuilder`.
+If you look inside the `restdocsext-jersey` jar, inside the `/META-INF/services` directory, you should see a file named `javax.ws.rs.client.ClientBuilder`. The contents of this file being the name of an implementation of the `ClientBuilder` class. In this case, it is `io.github.restdocsext.jersey.client.RestdocsClientBuilder`.
 
-The `ClientBuilder` class is a core JAX-RS API, but how it works under the hood is that it looks for the specific previously mentioned file on the classpath. If it finds the file, it we get try to instantiate the mentioned class in the file. The result will be an instance of that class.
+The `ClientBuilder` class is a core JAX-RS API, but how it works under the hood is that it looks for the specific previously mentioned file on the classpath. If it finds the file, it will try to instantiate the mentioned class in the file. The result will be an instance of that class.
 
 But what about the `jersey-client` jar? Does it not also have this file? Actually it doesn't. If you look at the source code for the `ClientBuilder`, you will actually see it explicitly mentions the `JerseyClientBuilder` as the default, if no file is found. So if no file is found, it will try to instantiate the instance of the `JerseyClientBuilder`.
 
@@ -444,9 +441,9 @@ The `RestdocsClientBuilder` is used to create this project's specific `RestdocsC
 <a name="reasoning"></a>
 ### Reasoning, Pros & Cons, Work-Arounds
 
-As mentioned in the previous section, just having RESTDocsEXT Jersey on the classpath, is enough to use its specific client, just using the standard JAX-RS client "entry point" API. But makes it so that the normal `JerseyClient` is not used. 
+As mentioned in the previous section, just having RESTDocsEXT Jersey on the classpath, is enough to use its specific client, just using the standard JAX-RS client "entry point" API. But this makes it so that the normal `JerseyClient` is not used. 
 
-While exploring different possible implementations for this project, I explored the possibility just extending the Jersey Test Framework, but this would tie it too tightly with the framework, and introduce the new APIs to the framework. I thought this current transparent implementation using just the client was more elegant, and I think the benefits out-weight the few drawbacks. All of the drawbacks consist of using the `RestdocsClient` for tests that are not meant to be documentation tests. There are simple work-arounds for this.
+While exploring different possible implementations for this project, I explored the possibility just extending the Jersey Test Framework, but this would tie it too tightly with the framework, and introduce the new APIs to the framework. I thought this current transparent implementation using just the client was more elegant, and I think the benefits out-weight the few drawbacks. All of the drawbacks come from using the `RestdocsClient` for tests that are not meant to be documentation tests. There are simple work-arounds for this.
 
 If you want to use the `JerseyClient`, you can always just use the Jersey specific `ClientBuilder` implementation
 
@@ -470,7 +467,7 @@ public class SomeTest extends JerseyTest {
 }
 ```
 
-Prior to Jersey 2.17, where these two methods aren't public, you would need to just use your own client explicitly for the tests, instead of calling the `target` method on the `JerseyTest`.
+Prior to Jersey 2.17, where these two methods aren't public, you would need to just use your own client explicitly for the tests, instead of calling the `target` method on the `JerseyTest`. The default port for `JerseyTest` is `9998`. It's not really that obvious. So when when you create the URI to pass to `client.targer(url)`, keep that in mind. It's also possible to override the default port by overriding the `getBaseUri`
 
 ```java
 public class SomeTest extends JerseyTest {
@@ -479,6 +476,10 @@ public class SomeTest extends JerseyTest {
         Client client = JerseyClientBuilder.createClient();
         Response response = client.target(url).request().get();
     }
+    @Override
+    public URI getBaseUri() {
+        return URI.create("http://localhost:8080/");
+    }
 }
 ```
 
@@ -486,8 +487,8 @@ One problem with this approach is that you can't use the in-memory provider. You
 
 For frameworks like DropWizard test rules, where you don't have control over the creation of the client, there's not much you can do. As of right now, you have to use the `RestdocsClient`. Here are the drawbacks.
 
-1. When you call certain methods on the client, configuration properties are stored. This really should not have any affect though on usage of the client.
-2. A couple of filters and interceptors are added under the hood. For the post part I haven't found any case where this affects any tests, but there is a configuration property to disable these filters. Just set the `DocumentationProperties.DISABLE_INTERCEPTORS` property on the client to `true`
+1. When you call certain methods on the client, internal properties are stored. This really should not have any affect though on usage of the client.
+2. A couple of filters and interceptors are added under the hood. For the most part, I haven't found any case where this affects any tests, but there is a configuration property to disable these filters. Just set the `DocumentationProperties.DISABLE_INTERCEPTORS` property on the client to `true`
 
         Client client ...
         client.property(DocumentationProperties.DISABLE_INTERCEPTORS, true);
@@ -499,7 +500,7 @@ For frameworks like DropWizard test rules, where you don't have control over the
 
 <a name="pathParameters"></a>
 #### Documenting Path Parameters
-Spring REST Docs allows for documenting path parameters. For example if yoru endpoint supports a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should construct your requests with the templates, and then replace them. Under the hood the template will be extracted.
+Spring REST Docs allows for documenting path parameters. For example if your endpoint supports a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should build your requests with the templates, and then replace them. Under the hood the template will be extracted.
 
         target("/api/pets/{petId}")
             .resolveTemplate("petId", "1")
@@ -513,7 +514,7 @@ Spring REST Docs allows for documenting path parameters. For example if yoru end
 <a name="multiPart"></a>
 #### Documenting MultiPart
 
-If you are documenting a multi part endpoint, it's likely that the request will involve sending a file, most likely a binary file. When the snippet documents the request, you will will end up seeing a bunch of garble data in the snippet. For this, there is an request pre-processor that you can use to add a placeholder for the binary content, maybe something like `<<binary data>>`. To use it, you can do something like
+If you are documenting a multi part endpoint, it's likely that the request will involve sending a file, most likely a binary file. When the snippet documents the request, you will end up seeing a bunch of garbled data in the snippet. For this, there is an request pre-processor that you can use to add a placeholder for the binary content, maybe something like `<<binary data>>`. To use it, you can do something like
 
 ```java
 document("multipart-request",
