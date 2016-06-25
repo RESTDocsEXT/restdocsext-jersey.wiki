@@ -6,6 +6,7 @@ This page will explain how to use the main component of this project, which is t
     * [Jersey Test Framework](#jerseyTestFramework)
         * [JUnit Support](#junit)
         * [TestNG Support](#testng)
+    * [Adding More Snippets](#moreSnippets)
 * [Under the Hood](#underHood)
 * [Reasoning](#reasoning)
 * [Pros and Cons](#prosCons)
@@ -135,6 +136,8 @@ To use Jersey Test Framework with JUnit, you would add the following dependency
 </dependency>
 ```
 
+**Gradle**
+
 ```groovy
 // should be all on one line
 testCompile "org.glassfish.jersey.test-framework.providers
@@ -149,7 +152,7 @@ Please have a look at [the Jersey documentation][3] for other support containers
 
 Below is an example using the JUnit support.
 
-```
+```java
 // Other imports excluded for brevity
 import static io.github.restdocsext.jersey.JerseyRestDocumentation.document;
 import static io.github.restdocsext.jersey.JerseyRestDocumentation.documentationConfiguration;
@@ -189,6 +192,19 @@ public class SimpleDocumentation extends JerseyTest {
 }
 ```
 
+1. The is the JUnit rule that required for Spring REST Docs to store context information about the current documentation operation. The value passed to the `JUnitRestDocumentation` constructor is the directory where the generated snippets should be stored. In a Gradle project, you generally want this in the `build` directory, whereas in a Maven project, you will probably want it in the `target` directory.
+
+2. This is the configuration of the documentation.
+
+3. The component returned from the static document method is the component that handles the actual documentation. There are many thing that can be configure within the context of this method call.
+
+4. Here we are setting a pre-processor telling Spring REST Docs to exclude the `User-Agent` header from all the documentation snippets. Jersey Test Framework seems to add this header, so we want it removed.
+
+<a name="testng"></a>
+##### TestNG Support
+
+Below is an example using the JUnit support.
+
 <a name="underHood"></a>
 ### Under the Hood
 
@@ -225,7 +241,7 @@ So how does it all work?
 <a name="notes"></a>
 ### Some Important Usage Notes
 
-* Spring REST Docs allows for documenting path parameters. For example if you endpoint support a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should construct your requests with the templates, and then replace them. Under the hood the template will be extracted.
+* Spring REST Docs allows for documenting path parameters. For example if yoru endpoint supports a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should construct your requests with the templates, and then replace them. Under the hood the template will be extracted.
 
         target("/api/pets/{petId}")
             .resolveTemplate("petId", "1")
