@@ -6,6 +6,7 @@ This page will explain how to use the main component of this project, which is t
     * [Jersey Test Framework](#jerseyTestFramework)
         * [JUnit Support](#junit)
         * [TestNG Support](#testng)
+    * [Test Output](#testOutput)
     * [Adding More Snippets](#moreSnippets)
 * [Under the Hood](#underHood)
 * [Reasoning](#reasoning)
@@ -61,7 +62,10 @@ repositories {
 }
 
 dependencies {
-    compile "io.github.restdocsext:restdocsext-jersey:$restdocsJerseyersion"
+    testCompile "io.github.restdocsext:restdocsext-jersey:$restdocsJerseyVersion"
+    compile "org.glassfish.jersey.core:jersey-client:$yourJerseyVersion"
+    compile "org.glassfish.jersey.media:jersey-media-multipart:$yourJerseyVersion"
+    compile "org.glassfish.jersey.media:jersey-media-json-jackson:$yourJerseyVersion"
 }
 ```
 
@@ -154,12 +158,16 @@ Below is an example using the JUnit support.
 
 ```java
 // Other imports excluded for brevity
+import org.springframework.restdocs.JUnitRestDocumentation;
+
 import static io.github.restdocsext.jersey.JerseyRestDocumentation.document;
 import static io.github.restdocsext.jersey.JerseyRestDocumentation.documentationConfiguration;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.removeHeaders;
 
-public class SimpleDocumentation extends JerseyTest {
+public class JUnitSimpleDocumentation extends JerseyTest {
 
     @Rule
     public JUnitRestDocumentation documentation  // < 1 >
@@ -202,6 +210,98 @@ public class SimpleDocumentation extends JerseyTest {
 
 <a name="testng"></a>
 ##### TestNG Support
+
+For TestNG support, you should also remember to add the TestNG dependency. Though the test framework supports TestNG, it doesn't include it as runtime dependency, so we should add it ourselves.
+
+**Maven**
+
+```xml
+<dependency>
+    <groupId>org.testng</groupId>
+    <artifactId>testng</artifactId>
+    <version>6.8</version>
+    <scope>test</scope>
+</dependency>
+```
+
+**Gradle**
+
+```groovy
+dependencies {
+    testCompile "org.testng:testng:6.8"
+}
+```
+
+For Gradle users you should also add the following to the the `TestNG` to actually run the tests.
+
+```groovy
+tests {
+    useTestNG()
+}
+```
+
+I forgot to add this while testing this example and spent a pit of time trying to figure out what the heck the problem was. Maybe you can guess I am not a TestNG user :-)
+
+Below is the complete example. I have included all the imports here, as they may not be as obvious as when working with JUnit
+
+```java
+import java.lang.reflect.Method;
+// some imports excluded for brevity
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static io.github.restdocsext.jersey.JerseyRestDocumentation.document;
+import static io.github.restdocsext.jersey.JerseyRestDocumentation.documentationConfiguration;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.removeHeaders;
+
+public class TestNGSimpleDocumentation extends JerseyTestNg.ContainerPerMethodTest {
+    
+    private final ManualRestDocumentation restDocumentation =  // < 1 >
+		new ManualRestDocumentation("build/generated-snippets");
+    
+    @BeforeMethod
+    public void setUp(Method method) {
+        this.restDocumentation.beforeTest(getClass(), method.getName()); // < 2 >
+    }
+    
+    @AfterMethod
+    public void takeDown() {
+        this.restDocumentation.afterTest();  // < 3 >
+    }
+    
+    @Path("test")
+    public static class TestResource {
+        @GET
+        public String getSimple() {
+            return "SimpleTesting";
+        }
+    }
+
+    @Override
+    public ResourceConfig configure() {
+        return new ResourceConfig(TestResource.class);
+    }
+
+    @Test
+    public void getSimple() {
+        final Response response = target("test")
+                .register(documentationConfiguration(this.restDocumentation))  // < 4 >
+                .register(document("get-simple-testng",  // < 5 >
+                        preprocessRequest(removeHeaders("User-Agent"))))  // < 6 >
+                .request()
+                .get();
+        assertThat(response.getStatus(), is(200));
+        assertThat(response.readEntity(String.class), is("SimpleTesting"));
+    }
+}
+```
+
+<a name="testOutput"></a>
+#### Test Output
 
 Below is an example using the JUnit support.
 
