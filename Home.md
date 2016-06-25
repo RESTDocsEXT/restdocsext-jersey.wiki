@@ -1,4 +1,4 @@
-## Welcome to the RESTDocsEXT Jersey wiki!
+### Welcome to the RESTDocsEXT Jersey wiki!
 
 Spring RESTDocsEXT Jersey is an extension of the [Spring REST Docs][1], that allows for creating REST API documentation snippets, in a [Test Driven][2] way, using the [Jersey/JAX-RS Client][3]. Currently, the officially support client/testing frameworks to use Spring REST Docs are [Spring MockMvc][4] and [RestAssured][5]. Though the RestAssured support may also be used a client to test Jersey applications, this project is aimed at users who would use Jersey client and would like to stick to what they are used to. Aside from directly using the client, this project also ties in seamlessly when using [Jersey Test Framework][6].
 
