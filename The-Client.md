@@ -9,8 +9,7 @@ This page will explain how to use the main component of this project, which is t
     * [Test Output](#testOutput)
     * [Adding More Snippets](#moreSnippets)
 * [Under the Hood](#underHood)
-* [Reasoning](#reasoning)
-* [Pros and Cons](#prosCons)
+* [Reasoning, Pros & Cons, Work-Arounds](#reasoning)
 * [Some Important Usage Notes](#notes)
 
 <a name="usage"></a>
@@ -48,6 +47,7 @@ For Maven users, you can add add the following
     </dependency>
 </dependencies>
 ```
+
 The `${your.jersey.version}` should be the version of Jersey you are using for your project. The `${restdocsext.jersey.version}` is the RESTDocsEXT Jersey version. See [the project Homepage][1] for the latest version. It is recommended you only use this project's dependency in a `test` scope, for reasons that will be mentioned later on in [Under the Hood](#underHood).
 
 For Gradle users, this projects artifacts are hosted on Bintray, jcenter, and Maven Central. So you can use any of the three repositories shown below
@@ -429,12 +429,16 @@ This same rule of transparency applies when using RESTDocsEXT Jersey. If you hav
 
 So how does it all work?
 
+If you look inside the `restdocsext-jersey` jar, inside the `/META-INF/services` directory, you should see a file named `javax.ws.rs.client.ClientBuilder`. The contents of which is the name an implementation of the `ClientBuilder` class. In this case, it is `io.github.restdocsext.jersey.client.RestdocsClientBuilder`.
+
+The `ClientBuilder` class is a core JAX-RS API, but how it works under the hood is that it looks for the specific previously mentioned file on the classpath. If it finds the file, it we get try to instantiate the mentioned class in the file. The result will be an instance of that class.
+
+But what about the `jersey-client` jar? Does it not also have this file? Actually it doesn't. If you look at the source code for the `ClientBuilder`, you will actually see it explicitly mentions the `JerseyClientBuilder` as the default, if no file is found. So if no file is found, it will try to instantiate the instance of the `JerseyClientBuilder`.
+
+The `RestdocsClientBuilder` is used to create this project's specific `RestdocsClient` (a `Client` implementation). The `RestdocsClient` wraps an instance of `JerseyClient`, delegating all the calls to the `JerseyClient`. The reason for this is so we can do some pre-processing when methods are called, before we delegate the call to the `JerseyClient`. I guess you can call this a [Decorator Pattern][8].
 
 <a name="reasoning"></a>
-### Reasong
-
-<a name="prosCons"></a>
-### Pros and Cons
+### Reasoning, Pros & Cons, Work-Arounds
 
 <a name="notes"></a>
 ### Some Important Usage Notes
@@ -456,3 +460,5 @@ So how does it all work?
 [4]: https://jersey.java.net/documentation/latest/test-framework.html#testng
 [5]: http://docs.spring.io/spring-restdocs/docs/1.1.0.RELEASE/reference/html5/#getting-started-documentation-snippets-setup
 [6]: http://docs.spring.io/spring-restdocs/docs/1.1.0.RELEASE/reference/html5/
+[7]: https://github.com/RESTDocsEXT/restdocsext-jersey/tree/master/src/main/resources/META-INF/services
+[8]: https://en.wikipedia.org/wiki/Decorator_pattern
