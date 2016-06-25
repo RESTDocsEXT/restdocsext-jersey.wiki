@@ -437,6 +437,8 @@ But what about the `jersey-client` jar? Does it not also have this file? Actuall
 
 The `RestdocsClientBuilder` is used to create this project's specific `RestdocsClient` (a `Client` implementation). The `RestdocsClient` wraps an instance of `JerseyClient`, delegating all the calls to the `JerseyClient`. The reason for this is so we can do some pre-processing when methods are called, before we delegate the call to the `JerseyClient`. I guess you can call this a [Decorator Pattern][8].
 
+----
+
 <a name="reasoning"></a>
 ### Reasoning, Pros & Cons, Work-Arounds
 
@@ -488,10 +490,14 @@ For frameworks like DropWizard test rules, where you don't have control over the
         Client client ...
         client.property(DocumentationProperties.DISABLE_INTERCEPTORS, true);
 
+----
+
 <a name="notes"></a>
 ### Some Important Usage Notes
 
-* Spring REST Docs allows for documenting path parameters. For example if yoru endpoint supports a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should construct your requests with the templates, and then replace them. Under the hood the template will be extracted.
+<a name="pathParameters"></a>
+#### Documenting Path Parameters
+Spring REST Docs allows for documenting path parameters. For example if yoru endpoint supports a template of `/api/pets/{petId}`, you can document the `petId` path parameter. To get support for this, you should construct your requests with the templates, and then replace them. Under the hood the template will be extracted.
 
         target("/api/pets/{petId}")
             .resolveTemplate("petId", "1")
@@ -501,6 +507,10 @@ For frameworks like DropWizard test rules, where you don't have control over the
             .path("{petId}")
             .resolveTemplate("petId", "1")
             .request().get();
+
+<a name="multiPart"></a>
+#### Documenting MultiPart
+
 
 [1]: https://github.com/RESTDocsEXT/restdocsext-jersey
 [2]: https://jersey.java.net/documentation/latest/client.html
