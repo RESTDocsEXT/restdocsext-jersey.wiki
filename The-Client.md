@@ -300,10 +300,108 @@ public class TestNGSimpleDocumentation extends JerseyTestNg.ContainerPerMethodTe
 }
 ```
 
+1. Unlike the JUnit example this example uses the `ManualRestDocumentation`. The reason for this is that JUnit hasa Rule feature which is similar to how AOP works. Rules will transparently handle some tasks before and after test methods (or even test classes, given it is a class level rule). Under the hood, the `JUnitRestDocumentation` actually uses the `ManualRestDocumentation`, and makes the same calls as seen above in the `@BeforeMethod` and `@AfterMethod` method. Since TestNG does not have this Rule like feature<sup>1</sup>, we need to manually invoke these required operations.
+
+2. This method on the `ManualRestDocumentation` should be called _before_ each test.
+
+3. The method on the `ManualRestDocumentation` should be called _after_ each test.
+
+4. This is the configuration of the documentation.
+
+5. The component returned from the static document method is the component that handles the actual documentation. There are many thing that can be configure within the context of this method call.
+
+6. Here we are setting a pre-processor telling Spring REST Docs to exclude the `User-Agent` header from all the documentation snippets. Jersey Test Framework seems to add this header, so we want it removed.
+
+For more information about TestNG with Jersey Test Framework, please see the [Jersey documentation][4]. For more information about TestNG support for Spring REST Docs, please see the [Spring REST Docs documentation][5]
+
+<sub>1 - Or maybe it does. Like I said, I am not much of a TestNG user. But if it does have some feature like this, I'm guessing it would not integrate seamlessly enough with Spring REST Docs, and that's why it is implemented this way.</sub>
+
 <a name="testOutput"></a>
 #### Test Output
 
-Below is an example using the JUnit support.
+Both the JUnit and TestNG example above should produce the same output. These are the default snippets that are produced without configuring any other snippets. Whatever directory you configured in the `XxxRestDocumentation` in the test class, this is the directory the snippets will appear in. 
+
+If you were running the JUnit example, the snippets should appear in the `get-simple-junit` sub-directory. If you ran the TestNG example, the snippets should appear in the `get-simple-testng` sub-directory. These directories correspond to the value in the `document("get-simple-xxx")` method.
+
+**curl-request.adoc**
+```
+[source,bash]
+----
+$ curl 'http://localhost:9998/test' -i
+----
+```
+
+**http-request.adoc**
+```
+[source,http,options="nowrap"]
+----
+GET /test HTTP/1.1
+Host: localhost
+
+----
+```
+
+**http-response.adoc**
+```
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Length: 13
+Date: Wed, 15 Jun 2016 03:48:58 GMT
+Content-Type: text/html
+
+SimpleTesting
+----
+```
+
+**httpie-request.adoc**
+```
+[source,bash]
+----
+$ http GET 'http://localhost:9998/test'
+----
+```
+
+<a name="moreSnippets"></a>
+#### Adding More Snippets
+
+With the static `document` factory method, we can pass extra snippets to create, rather than just the default snippets. The following are the available overloaded `document` methods.
+
+```java
+document(String identifier, Snippet... snippets)
+
+document(String identifier,
+            OperationRequestPreprocessor requestPreprocessor, Snippet... snippets)
+
+document(String identifier,
+            OperationResponsePreprocessor responsePreprocessor, Snippet... snippets)
+
+document(String identifier,
+            OperationRequestPreprocessor requestPreprocessor,
+            OperationResponsePreprocessor responsePreprocessor, Snippet... snippets)
+```
+
+The examples above used the second of the overloads listed. It simply passed the string identifier (this will be the direction output for the snippets), and it used an request preprocessor (which is Spring REST Docs core API) to take a certain header out of the snippets.
+
+As you can see in all the overloads, there is a varargs parameter for `Snippet` instances. So for example if we wanted to document some path parameters, we could do something like
+
+```java
+final Response response = target("test")
+        .path("{testId}")
+        .resolveTemplate("testId", "1")
+        .register(documentationConfiguration(this.documentation)) 
+        .register(document("get-simple-junit",
+                preprocessRequest(removeHeaders("User-Agent")),
+                pathParameters(
+                        parameterWithName("testId").description("The test id"))))  
+        .request()
+        .get();
+```
+Here the `pathParameters` is a factory method in the Spring REST Docs core `RequestDocumentation` class, which returns a `Snippet`.
+
+For for information on using the Spring REST Docs core API, please see the [Spring REST Docs Reference Documentation][6]
+
+----
 
 <a name="underHood"></a>
 ### Under the Hood
@@ -355,3 +453,6 @@ So how does it all work?
 [1]: https://github.com/RESTDocsEXT/restdocsext-jersey
 [2]: https://jersey.java.net/documentation/latest/client.html
 [3]: https://jersey.java.net/documentation/latest/test-framework.html#d0e17362
+[4]: https://jersey.java.net/documentation/latest/test-framework.html#testng
+[5]: http://docs.spring.io/spring-restdocs/docs/1.1.0.RELEASE/reference/html5/#getting-started-documentation-snippets-setup
+[6]: http://docs.spring.io/spring-restdocs/docs/1.1.0.RELEASE/reference/html5/
