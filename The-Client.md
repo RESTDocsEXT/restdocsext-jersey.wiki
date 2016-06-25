@@ -440,6 +440,54 @@ The `RestdocsClientBuilder` is used to create this project's specific `RestdocsC
 <a name="reasoning"></a>
 ### Reasoning, Pros & Cons, Work-Arounds
 
+As mentioned in the previous section, just having RESTDocsEXT Jersey on the classpath, is enough to use its specific client, just using the standard JAX-RS client "entry point" API. But makes it so that the normal `JerseyClient` is not used. 
+
+While exploring different possible implementations for this project, I explored the possibility just extending the Jersey Test Framework, but this would tie it too tightly with the framework, and introduce the new APIs to the framework. I thought this current transparent implementation using just the client was more elegant, and I think the benefits out-weight the few drawbacks. All of the drawbacks consist of using the `RestdocsClient` for tests that are not meant to be documentation tests. There are simple work-arounds for this.
+
+If you want to use the `JerseyClient`, you can always just use the Jersey specific `ClientBuilder` implementation
+
+```java
+Client client = JerseyClientBuilder.createClient();
+```
+
+This will give you the `JerseyClient` instance. With `JerseyTest` 2.17+, you can override the `Client` being used. There is a `setClient(Client)` method on `JerseyTest`. Or you can override `Client getClient()`. Either way would work
+
+```java
+public class SomeTest extends JerseyTest {
+    @Override
+    public Client getClient() {
+        return JerseyClientBuilder.createClient();
+    }
+    // OR
+    @Override
+    public ResourceConfig configure() {
+        setClient(JerseyClientBuilder.createClient());
+    }
+}
+```
+
+Prior to Jersey 2.17, where these two methods aren't public, you would need to just use your own client explicitly for the tests, instead of calling the `target` method on the `JerseyTest`.
+
+```java
+public class SomeTest extends JerseyTest {
+    @Test
+    public void test() {
+        Client client = JerseyClientBuilder.createClient();
+        Response response = client.target(url).request().get();
+    }
+}
+```
+
+One problem with this approach is that you can't use the in-memory provider. You need to use a provider that starts an actual server and binds to the network.
+
+For frameworks like DropWizard test rules, where you don't have control over the creation of the client, there's not much you can do. As of right now, you have to use the `RestdocsClient`. Here are the drawbacks.
+
+1. When you call certain methods on the client, configuration properties are stored. This really should not have any affect though on usage of the client.
+2. A couple of filters and interceptors are added under the hood. For the post part I haven't found any case where this affects any tests, but there is a configuration property to disable these filters. Just set the `DocumentationProperties.DISABLE_INTERCEPTORS` property on the client to `true`
+
+        Client client ...
+        client.property(DocumentationProperties.DISABLE_INTERCEPTORS, true);
+
 <a name="notes"></a>
 ### Some Important Usage Notes
 
