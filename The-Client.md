@@ -11,6 +11,8 @@ This page will explain how to use the main component of this project, which is t
 * [Under the Hood](#underHood)
 * [Reasoning, Pros & Cons, Work-Arounds](#reasoning)
 * [Some Important Usage Notes](#notes)
+    * [Documenting Path Parameters](#pathParameters)
+    * [Documenting MultiPart](#multiPart)
 
 <a name="usage"></a>
 ### How to Use
@@ -510,6 +512,24 @@ Spring REST Docs allows for documenting path parameters. For example if yoru end
 
 <a name="multiPart"></a>
 #### Documenting MultiPart
+
+If you are documenting a multi part endpoint, it's likely that the request will involve sending a file, most likely a binary file. When the snippet documents the request, you will will end up seeing a bunch of garble data in the snippet. For this, there is an request pre-processor that you can use to add a placeholder for the binary content, maybe something like `<<binary data>>`. To use it, you can do something like
+
+```java
+document("multipart-request",
+        preprocessRequest(
+                binaryParts().field("file", "<<image-data>>")))
+```
+
+The `binaryParts` method is a static factory method in the `JerseyPreprocessors` class. You can chain multiple `field` calls if you have multiple fields you want to add placeholder content for. The `field` method is overloaded, with one or two arguments. If you just call the one argument method, the placeholder content will the default placeholder `<<binary data>>`. Calling the two-argument method, allows you to specify a different placeholder.
+
+```java
+document("multipart-request",
+        preprocessRequest(
+                binaryParts()
+                    .field("file")
+                    .field("image", "<<image data>>")))
+```
 
 
 [1]: https://github.com/RESTDocsEXT/restdocsext-jersey
