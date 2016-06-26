@@ -485,7 +485,9 @@ public class SomeTest extends JerseyTest {
 
 One problem with this approach is that you can't use the in-memory provider. You need to use a provider that starts an actual server and binds to the network.
 
-For frameworks like DropWizard test rules, where you don't have control over the creation of the client, there's not much you can do. As of right now, you have to use the `RestdocsClient`. Here are the drawbacks.
+If you are using the DropWizard test Rules, you will pretty much need to do the same thing as mention above: just create the client yourself, instead of use the client obtained from the Rule. DropWizard test Rules actually use Jersey Test Framework under the hood. So the default ports should be the same as mentioned previously.
+
+If in the event you decide just to use the `RestdocsClient` for your non-documentation tests, here are a few things to consider.
 
 1. When you call certain methods on the client, internal properties are stored. This really should not have any affect though on usage of the client.
 2. A couple of filters and interceptors are added under the hood. For the most part, I haven't found any case where this affects any tests, but there is a configuration property to disable these filters. Just set the `DocumentationProperties.DISABLE_INTERCEPTORS` property on the client to `true`
